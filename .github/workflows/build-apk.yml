@@ -37,9 +37,8 @@ jobs:
           rm -rf "$res/mipmap-anydpi-v26"
           for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
             dir="$res/mipmap-${pair%:*}"
-            size="${pair#*:}"
-            convert icons/icon-512.png -resize "${size}x${size}" "$dir/ic_launcher.png"
-            cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+            cp "icons/icon-${pair#*:}.png" "$dir/ic_launcher.png"
+            cp "icons/icon-${pair#*:}.png" "$dir/ic_launcher_round.png"
           done
 
       - name: Build APK
