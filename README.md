@@ -1,4 +1,4 @@
-# KIRANA KEBUN RAMBAT 1.1.0
+# KIRANA KEBUN RAMBAT 1.1.1
 Developer: **KIRANA CANTIK** · "Belajar Menanam, Merawat, dan Memanen Tanaman Merambat"
 
 ## Mencoba
@@ -20,7 +20,14 @@ Buat token: GitHub → Settings → Developer settings → Fine-grained tokens. 
 - **Backup**: hanya ke repo privat. Buat repo itu dengan sebuah README agar branch `main` tersedia.
 - APK hanya memuat info terbit yang ada saat APK dibuat.
 
-## Membuat APK (Capacitor 7)
+## Membuat APK lewat GitHub Actions
+1. Add file → Create new file: `.github/workflows/build-apk.yml`, tempel isi `build-apk.yml`.
+2. Tab Actions → Build APK → Run workflow.
+3. Setelah hijau, unduh artifact `KIRANA-KEBUN-RAMBAT-APK`, ekstrak, lalu pasang.
+
+APK ini versi debug untuk uji coba. Kunci tanda tangannya berbeda di tiap build, jadi APK lama harus dihapus dulu (backup data sebelumnya).
+
+## Membuat APK di komputer sendiri (Capacitor 7)
 Butuh Node.js 20+, Android Studio, dan JDK 21.
 ```
 npm install

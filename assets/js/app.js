@@ -637,6 +637,6 @@ window.addEventListener('hashchange', render);
   await load(); render();
   if (!ok) toast('PERHATIAN: penyimpanan tidak tersedia, data hilang saat aplikasi ditutup');
   navigator.storage?.persist?.().catch(() => {});
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.STANDALONE) navigator.serviceWorker.register('service-worker.js').catch(e => console.warn('SW', e));
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.STANDALONE && !window.Capacitor?.isNativePlatform?.()) navigator.serviceWorker.register('service-worker.js').catch(e => console.warn('SW', e));
   checkReminders(); setInterval(checkReminders, 30000); run(scheduleNative); loadPublished();
 })();

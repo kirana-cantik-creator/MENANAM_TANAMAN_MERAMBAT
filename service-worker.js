@@ -1,5 +1,5 @@
 // Naikkan versi setiap kali berkas diubah.
-const CACHE = 'kkr-v1.1.0';
+const CACHE = 'kkr-v1.1.1';
 const FILES = ['./','index.html','manifest.json','assets/css/style.css','assets/img/logo.webp',
   'assets/js/config.js','assets/js/data-plants.js','assets/js/data-content.js','assets/js/db.js','assets/js/util.js','assets/js/app.js',
   'icons/icon-96.png','icons/icon-192.png','icons/icon-512.png'];
