@@ -16,7 +16,7 @@ async function load() { for (const s of STORES) S[s] = await DB.all(s); }
 async function put(s, v) { await DB.put(s, v); const i = S[s].findIndex(x => x.id === v.id); i < 0 ? S[s].push(v) : S[s][i] = v; return v; }
 async function del(s, id) { await DB.del(s, id); S[s] = S[s].filter(x => x.id !== id); }
 
-const MENU = [['beranda','🏡','Beranda'],['katalog','🌿','Katalog Tanaman'],['kebun','🪴','Kebun Saya'],['kalender','📅','Kalender'],['kalkulator','🧮','Kalkulator'],['rambatan','🎋','Desain Rambatan'],['panduan','✂️','Panduan Perawatan'],['hama','🐛','Hama dan Penyakit'],['panen','🧺','Catatan Panen'],['artikel','📚','Artikel'],['asisten','💬','Asisten Berkebun'],['galeri','🖼️','Galeri'],['pengaturan','⚙️','Pengaturan']];
+const MENU = [['beranda','🏡','Beranda'],['catatan','📝','Catatan Kirana'],['katalog','🌿','Katalog Tanaman'],['kebun','🪴','Kebun Saya'],['kalender','📅','Kalender'],['kalkulator','🧮','Kalkulator'],['rambatan','🎋','Desain Rambatan'],['panduan','✂️','Panduan Perawatan'],['hama','🐛','Hama dan Penyakit'],['panen','🧺','Catatan Panen'],['artikel','📚','Artikel'],['asisten','💬','Asisten Berkebun'],['galeri','🖼️','Galeri'],['pengaturan','⚙️','Pengaturan'],['admin','🔐','Admin GitHub']];
 const TUGAS = { siram:'💧 Menyiram tanaman', pupuk:'🌰 Memberikan pupuk', gulma:'🌾 Membersihkan gulma', hama:'🔍 Memeriksa hama', pangkas:'✂️ Memangkas cabang', ikat:'🪢 Mengikat batang', rambatan:'🎋 Memeriksa rambatan', panen:'🧺 Memanen buah' };
 const ULANG = { sekali:'Sekali', harian:'Setiap hari', interval:'Setiap beberapa hari', mingguan:'Setiap minggu', bulanan:'Setiap bulan' };
 
@@ -63,6 +63,8 @@ const gardenOpts = () => ({ '': '— Tanpa kebun —', ...Object.fromEntries(S.k
 const myPlantOpts = (first = '— Umum —') => ({ '': first, ...Object.fromEntries(S.tanaman.map(t => [t.id, t.nama])) });
 
 const forms = {
+  catatan: id => openForm(id ? 'Edit Catatan' : 'Catatan Baru', [['judul','Judul','text',{req:1}],['tanggal','Tanggal','date',{req:1}],['teks','Isi catatan','textarea'],['link','Link (https://…)','url'],['foto','Gambar','file'],['sematkan','Sematkan di atas','check']], id ? byId('catatan', id) : { tanggal: today() }, v => { checkLink(v.link); return put('catatan', v); }),
+  info: (id, key) => openForm(id ? 'Edit Tambahan' : 'Tambah Gambar, Catatan, Link', [['foto','Gambar','file'],['teks','Catatan','textarea'],['link','Link (https://…)','url'],['terbit','Terbitkan untuk semua pengguna (lewat Admin GitHub)','check']], id ? byId('info', id) : { key, tanggal: today() }, v => { checkLink(v.link); if (!v.foto && !v.teks && !v.link) throw new Error('Isi gambar, catatan, atau link'); return put('info', v); }),
   kebun: id => openForm(id ? 'Edit Kebun' : 'Kebun Baru', [['nama','Nama kebun','text',{req:1}],['lokasi','Lokasi'],['luas','Luas (m²)','number'],['catatan','Catatan','textarea'],['foto','Foto kebun','file']], id ? byId('kebun', id) : {}, v => put('kebun', v)),
   tanaman: (id, jenis, kebunId) => {
     const old = id ? byId('tanaman', id) : { jenis: jenis || 'mentimun', nama: jenis ? plant(jenis).nama + ' saya' : '', tanggal: today(), jumlah: 1, kebunId: kebunId || '', otomatis: true };
@@ -151,7 +153,7 @@ const pages = {
       const rows = [['Foto tanaman', 'Ilustrasi di atas (unggah foto asli di "Kebun Saya")'],['Nama Indonesia', p.nama],['Nama ilmiah', `<i>${p.latin}</i>`],['Jenis tanaman', p.kelompok],['Deskripsi', p.deskripsi],['Iklim yang cocok', p.iklim],['Kebutuhan sinar matahari', p.matahari],['Kebutuhan air', p.air],['Jenis tanah', p.tanah],['pH tanah', p.ph],['Cara memilih bibit', p.bibit],['Cara menyemai', p.semai],['Cara menanam', p.tanam],['Kedalaman tanam', p.kedalaman],['Jarak antar tanaman', p.jarakT + ' cm'],['Jarak antar barisan', p.jarakB + ' cm'],['Tinggi rambatan', p.tinggi],['Jenis rambatan yang cocok', T.map(x => x.nama).join(', ')],['Kebutuhan pupuk', p.pupuk],['Jadwal pemupukan', p.jadwal],['Cara pemangkasan', p.pangkas],['Hama dan penyakit', p.hama.map(h => link(PESTS.find(x => x.id === h).nama, 'hama/' + h, 'tag')).join(' ')],['Cara mengatasi hama', p.atasi],['Mulai berbunga', p.bunga],['Mulai berbuah', p.buah],['Perkiraan panen', p.panen],['Cara memanen', p.cara],['Panen berulang', p.berulang],['Umur produktif', p.umur],['Perkiraan produktivitas', p.produktivitas]];
       return `${head(p.nama, link('← Katalog', 'katalog', 'btn ghost') + btn('➕ Tanam', 'plant', p.id) + btn(cfg.favorit.includes(p.id) ? '❤️ Favorit' : '🤍 Favorit', 'fav', p.id, 'ghost'))}
       <div class="figure">${plantArt(p)}</div>${p.peringatan ? `<p class="warn">⚠️ ${p.peringatan}</p>` : ''}
-      ${card('', `<dl>${rows.map(([k, v], i) => `<dt>${i + 1}. ${k}</dt><dd>${v}</dd>`).join('')}</dl>`)}<p class="note">Angka bersifat perkiraan. Hasil budidaya dapat berbeda tergantung varietas, iklim, tanah, dan perawatan. HST = hari setelah tanam.</p>`;
+      ${card('', `<dl>${rows.map(([k, v], i) => `<dt>${i + 1}. ${k}</dt><dd>${v}</dd>`).join('')}</dl>`)}<p class="note">Angka bersifat perkiraan. Hasil budidaya dapat berbeda tergantung varietas, iklim, tanah, dan perawatan. HST = hari setelah tanam.</p>${infoBlock('katalog/' + p.id)}`;
     }
     return `${head('Katalog Tanaman', link('⚖️ Bandingkan', 'banding', 'btn ghost'))}
     <input id="q" type="search" placeholder="Cari nama tanaman atau nama ilmiah…" value="${esc(ui.q)}" aria-label="Cari tanaman">
@@ -224,7 +226,7 @@ const pages = {
   rambatan(id) {
     if (id) {
       const t = TRELLIS.find(x => x.id === id); if (!t) return pages.notfound();
-      return `${head(t.nama, link('← Semua model', 'rambatan', 'btn ghost'))}<div class="figure">${trellisArt(id)}</div>${card('', `<dl><dt>Ukuran ideal</dt><dd>${t.ukuran}</dd><dt>Bahan</dt><dd>${t.bahan}</dd><dt>Estimasi biaya</dt><dd>${t.biaya}</dd><dt>Kelebihan</dt><dd>${t.plus}</dd><dt>Kekurangan</dt><dd>${t.minus}</dd><dt>Tanaman cocok</dt><dd>${PLANTS.filter(p => p.rambatan.includes(id)).map(p => link(p.nama, 'katalog/' + p.id, 'tag')).join(' ')}</dd></dl>`)}${card('Cara membuat', `<ol>${t.langkah.map(s => `<li>${s}</li>`).join('')}</ol>`)}<p class="note">Biaya adalah perkiraan kasar; harga bahan berbeda tiap daerah.</p>`;
+      return `${head(t.nama, link('← Semua model', 'rambatan', 'btn ghost'))}<div class="figure">${trellisArt(id)}</div>${card('', `<dl><dt>Ukuran ideal</dt><dd>${t.ukuran}</dd><dt>Bahan</dt><dd>${t.bahan}</dd><dt>Estimasi biaya</dt><dd>${t.biaya}</dd><dt>Kelebihan</dt><dd>${t.plus}</dd><dt>Kekurangan</dt><dd>${t.minus}</dd><dt>Tanaman cocok</dt><dd>${PLANTS.filter(p => p.rambatan.includes(id)).map(p => link(p.nama, 'katalog/' + p.id, 'tag')).join(' ')}</dd></dl>`)}${card('Cara membuat', `<ol>${t.langkah.map(s => `<li>${s}</li>`).join('')}</ol>`)}<p class="note">Biaya adalah perkiraan kasar; harga bahan berbeda tiap daerah.</p>${infoBlock('rambatan/' + id)}`;
     }
     return head('Desain Rambatan') + `<div class="grid">${TRELLIS.map(t => `<a class="card" href="#/rambatan/${t.id}">${trellisArt(t.id)}<h3>${t.nama}</h3><small>${t.biaya}</small></a>`).join('')}</div>`;
   },
@@ -234,11 +236,11 @@ const pages = {
     return `${head('Panduan Perawatan')}<label>Pilih tanaman<select data-guide><option value="">— Panduan umum —</option>${PLANTS.map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${x.nama}</option>`).join('')}</select></label>
     ${p ? card(`✂️ Pemangkasan ${p.nama}`, `<div class="figure small">${pruneArt(p.gaya)}</div><p><b>Pola: ${GAYA[p.gaya]}</b></p><p>${p.pangkas}</p><p><b>Air:</b> ${p.air}</p><p><b>Pupuk:</b> ${p.pupuk} ${p.jadwal}</p>`) : ''}
     <h2>Dasar pemangkasan dan peremajaan</h2><p class="note">Prinsip umum. Ikuti pola khusus tiap tanaman karena metodenya berbeda.</p>${PRUNE_BASICS.map(([a, b]) => `<details class="card"><summary>${a}</summary><p>${b}</p></details>`).join('')}
-    <p class="note">Tanda ✕ merah pada ilustrasi menunjukkan titik potong. Ilustrasi bersifat skematis.</p>`;
+    <p class="note">Tanda ✕ merah pada ilustrasi menunjukkan titik potong. Ilustrasi bersifat skematis.</p>${infoBlock('panduan/' + (p ? p.id : 'umum'))}`;
   },
 
   hama(id) {
-    return head('Hama dan Penyakit') + PESTS.map(x => `<details class="card" ${x.id === id ? 'open' : ''}><summary>🐛 ${x.nama}</summary><dl>${[['Gejala','gejala'],['Penyebab','penyebab'],['Bagian terkena','bagian'],['Pencegahan','pencegahan'],['Pengendalian mekanis','mekanis'],['Pengendalian biologis','biologis'],['Pilihan lain','lainnya']].map(([l, k]) => `<dt>${l}</dt><dd>${x[k]}</dd>`).join('')}<dt>Sering menyerang</dt><dd>${PLANTS.filter(p => p.hama.includes(x.id)).map(p => link(p.nama, 'katalog/' + p.id, 'tag')).join(' ')}</dd></dl></details>`).join('') + '<p class="note">Untuk serangan berat, konsultasikan dengan penyuluh pertanian setempat.</p>';
+    return head('Hama dan Penyakit') + PESTS.map(x => `<details class="card" ${x.id === id ? 'open' : ''}><summary>🐛 ${x.nama}</summary><dl>${[['Gejala','gejala'],['Penyebab','penyebab'],['Bagian terkena','bagian'],['Pencegahan','pencegahan'],['Pengendalian mekanis','mekanis'],['Pengendalian biologis','biologis'],['Pilihan lain','lainnya']].map(([l, k]) => `<dt>${l}</dt><dd>${x[k]}</dd>`).join('')}<dt>Sering menyerang</dt><dd>${PLANTS.filter(p => p.hama.includes(x.id)).map(p => link(p.nama, 'katalog/' + p.id, 'tag')).join(' ')}</dd></dl>${infoBlock('hama/' + x.id)}</details>`).join('') + '<p class="note">Untuk serangan berat, konsultasikan dengan penyuluh pertanian setempat.</p>';
   },
 
   panen() {
@@ -259,7 +261,7 @@ const pages = {
 
   artikel(i) {
     const a = ARTICLES[i];
-    if (a) return `${head(a[0], link('← Artikel', 'artikel', 'btn ghost'))}${card(a[1], `<ul>${a[2].map(s => `<li>${s}</li>`).join('')}</ul>`)}`;
+    if (a) return `${head(a[0], link('← Artikel', 'artikel', 'btn ghost'))}${card(a[1], `<ul>${a[2].map(s => `<li>${s}</li>`).join('')}</ul>`)}${infoBlock('artikel/' + i)}`;
     return head('Artikel & Edukasi') + `<div class="grid">${ARTICLES.map((x, n) => `<a class="card" href="#/artikel/${n}"><h3>📗 ${x[0]}</h3><p>${x[1]}</p></a>`).join('')}</div>`;
   },
 
@@ -271,8 +273,23 @@ const pages = {
     <form class="row" data-chat><input name="q" placeholder="Tulis pertanyaan…" required maxlength="300" aria-label="Pertanyaan"><button class="btn" type="submit">Kirim</button></form>`;
   },
 
+  catatan() {
+    const list = [...S.catatan].sort((a, b) => (b.sematkan === true) - (a.sematkan === true) || b.tanggal.localeCompare(a.tanggal));
+    return `${head('📝 Catatan Kirana', btn('➕ Catatan', 'new', 'catatan', 'accent'))}<input id="qn" type="search" placeholder="Cari catatan…" aria-label="Cari catatan">
+    <div class="grid two">${list.map(x => `<article class="card note-item">${safeImg(x.foto) ? `<img src="${x.foto}" alt="" data-act="zoom">` : ''}<h3>${x.sematkan ? '📌 ' : ''}${esc(x.judul)}</h3><small>${fmtDate(x.tanggal)}</small><p class="pre">${esc(x.teks)}</p>${linkOut(x.link)}<div class="row">${btn('📤 Bagikan', 'shareItem', 'catatan|' + x.id, 'sm')}${btn('✏️ Edit', 'edit', 'catatan|' + x.id, 'sm ghost')}${btn('🗑', 'del', 'catatan|' + x.id, 'sm ghost')}</div></article>`).join('') || empty('Belum ada catatan.')}</div>`;
+  },
+
+  admin() {
+    const g = ghCfg();
+    const f = (n, l, ph, type = 'text') => `<label>${l}<input name="${n}" type="${type}" value="${esc(g[n])}" placeholder="${ph}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`;
+    return `${head('🔐 Admin GitHub')}<p class="warn">Token hanya disimpan di perangkat ini dan tidak ikut backup. Jangan isi di perangkat milik orang lain.</p>
+    <form class="card" data-gh><h2>Sambungan</h2>${f('owner','Username GitHub','contoh: kiranacantik')}${f('repo','Repo aplikasi (GitHub Pages)','contoh: kebun-rambat')}${f('branch','Branch','main')}${f('privat','Repo backup (wajib privat)','contoh: kebun-backup')}${f('token','Fine-grained token (Contents: Read and write)','github_pat_…','password')}<div class="chips"><button class="btn">Simpan</button>${btn('Tes sambungan', 'ghTest', '', 'ghost')}${btn('Hapus token', 'ghForget', '', 'ghost')}</div></form>
+    ${card('📢 Info untuk semua pengguna', `<p>${S.info.filter(x => x.terbit).length} tambahan ditandai "Terbitkan". Isinya <b>bisa dilihat siapa saja</b>.</p><div class="chips">${btn('⬆️ Terbitkan ke GitHub', 'ghPublish')}${btn('⬇️ Ambil dari GitHub', 'ghImport', '', 'ghost')}</div>`)}
+    ${card('💾 Backup pribadi', `<p>Semua data kebun dan catatan disimpan ke repo privat.</p><div class="chips">${btn('⬆️ Kirim backup', 'ghBackup')}${btn('⬇️ Pulihkan', 'ghRestore', '', 'ghost')}</div>`)}`;
+  },
+
   galeri() {
-    const items = [...S.galeri.map(x => ({ src: x.foto, t: x.judul, id: x.id })), ...['kebun','tanaman','panen','perkembangan'].flatMap(s => S[s].filter(x => x.foto).map(x => ({ src: x.foto, t: x.nama || x.fase + ' ' + fmtDate(x.tanggal) })))].filter(x => safeImg(x.src));
+    const items = [...S.galeri.map(x => ({ src: x.foto, t: x.judul, id: x.id })), ...['kebun','tanaman','panen','perkembangan','catatan','info'].flatMap(s => S[s].filter(x => x.foto).map(x => ({ src: x.foto, t: x.nama || x.judul || (x.key ? infoTitle(x.key) : x.fase + ' ' + fmtDate(x.tanggal)) })))].filter(x => safeImg(x.src));
     return head('Galeri Kebun', btn('➕ Foto', 'new', 'galeri')) + `<div class="grid gallery">${items.map(x => `<figure class="card"><img src="${x.src}" alt="${esc(x.t)}" data-act="zoom" loading="lazy"><figcaption>${esc(x.t)}</figcaption>${x.id ? btn('🗑 Hapus', 'del', 'galeri|' + x.id, 'sm ghost') : ''}</figure>`).join('') || empty('Belum ada foto.')}</div>`;
   },
 
@@ -283,12 +300,12 @@ const pages = {
     ${card('🔔 Pengingat', `<p>Notifikasi muncul saat aplikasi terbuka. APK dengan plugin Local Notifications dapat mengingatkan saat aplikasi ditutup.</p>${btn(cfg.notif ? 'Matikan notifikasi' : 'Aktifkan notifikasi', 'notif')}`)}
     ${card('💾 Data', `<p>Cadangkan secara berkala. Menghapus data browser akan menghapus data kebun.</p><div class="chips">${btn('⬇️ Backup JSON', 'backup')}<label class="btn ghost">⬆️ Restore JSON<input type="file" accept=".json,application/json" data-restore hidden></label>${btn('📄 Laporan PDF', 'pdf', '', 'ghost')}</div><p>Ekspor CSV:</p><div class="chips">${STORES.filter(s => s !== 'chat').map(s => btn(s, 'csv', s, 'sm ghost')).join('')}</div>`)}
     <form class="card" data-sync><h2>☁️ Sinkronisasi online (opsional)</h2><p>Butuh server milik Anda yang menerima <code>PUT</code> dan <code>GET</code> berkas JSON (HTTPS + CORS). Tidak ada server bawaan.</p><label>URL endpoint<input name="syncUrl" type="url" value="${esc(cfg.syncUrl)}" placeholder="https://…"></label><label>Token (opsional)<input name="syncToken" type="password" value="${esc(cfg.syncToken)}" autocomplete="off"></label><div class="chips"><button class="btn">Simpan</button>${btn('Kirim data', 'push', '', 'ghost')}${btn('Ambil data', 'pull', '', 'ghost')}</div></form>
-    ${link('ℹ️ Tentang Aplikasi', 'tentang')}`;
+    ${link('🔐 Admin GitHub', 'admin')} ${link('ℹ️ Tentang Aplikasi', 'tentang')}`;
   },
 
   tentang() {
     const k = CONFIG.kontak;
-    return `${head('Tentang Aplikasi')}<div class="figure small"><img src="${LOGO}" alt="Logo"></div>${card(CONFIG.nama, `<p><i>"${CONFIG.tagline}"</i></p><p>Aplikasi berkebun untuk belajar dan mengelola tanaman merambat: ensiklopedia, manajemen kebun, jadwal, kalkulator, dan catatan panen. Berfungsi tanpa internet.</p><dl><dt>Versi</dt><dd>${CONFIG.versi}</dd><dt>Pengembang</dt><dd>${CONFIG.developer}</dd><dt>Email</dt><dd>${esc(k.email || 'Belum diisi')}</dd><dt>WhatsApp</dt><dd>${esc(k.whatsapp || 'Belum diisi')}</dd><dt>Situs</dt><dd>${esc(k.situs || 'Belum diisi')}</dd></dl>`)}`;
+    return `${head('Tentang Aplikasi')}<div class="figure small"><img src="${LOGO}" alt="Logo"></div>${card(CONFIG.nama, `<p><i>"${CONFIG.tagline}"</i></p><p>Aplikasi berkebun untuk belajar dan mengelola tanaman merambat: ensiklopedia, manajemen kebun, jadwal, kalkulator, dan catatan panen. Berfungsi tanpa internet.</p><dl><dt>Versi</dt><dd>${CONFIG.versi}</dd><dt>Pengembang</dt><dd>${CONFIG.developer}</dd><dt>Email</dt><dd>${esc(k.email || 'Belum diisi')}</dd><dt>WhatsApp</dt><dd>${k.whatsapp ? `<a href="https://wa.me/${esc(k.whatsapp.replace(/\D/g, '').replace(/^0/, '62'))}" target="_blank" rel="noopener">${esc(k.whatsapp)}</a>` : 'Belum diisi'}</dd><dt>Situs</dt><dd>${esc(k.situs || 'Belum diisi')}</dd></dl>`)}`;
   },
   notfound() { return head('Halaman tidak ditemukan') + link('Ke Beranda', 'beranda'); }
 };
@@ -297,6 +314,74 @@ function catalogResults() {
   const q = ui.q.toLowerCase().trim();
   const list = PLANTS.filter(p => (ui.kat === 'Semua' || p.kelompok === ui.kat) && (!ui.fav || cfg.favorit.includes(p.id)) && (p.nama + ' ' + p.latin).toLowerCase().includes(q));
   return `<p class="note">${list.length} tanaman</p><div class="grid">${list.map(plantCard).join('') || empty('Tidak ada tanaman yang cocok.')}</div>`;
+}
+
+/* ---------- tambahan per info dan berbagi ---------- */
+let published = [];
+const safeUrl = u => /^https?:\/\/[^\s]+$/i.test(u || '') ? u : '';
+function checkLink(u) { if (u && !safeUrl(u)) throw new Error('Link harus diawali http:// atau https://'); }
+const linkOut = u => safeUrl(u) ? `<p><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(u)}</a></p>` : '';
+function infoTitle(key) {
+  const [t, id] = key.split('/');
+  if (t === 'katalog') return plant(id)?.nama || key;
+  if (t === 'rambatan') return TRELLIS.find(x => x.id === id)?.nama || key;
+  if (t === 'hama') return PESTS.find(x => x.id === id)?.nama || key;
+  if (t === 'artikel') return ARTICLES[id]?.[0] || key;
+  return 'Panduan ' + (plant(id)?.nama || 'Perawatan');
+}
+function infoText(key) {
+  const [t, id] = key.split('/'), p = plant(id);
+  if (t === 'katalog' && p) return `${p.deskripsi}\nJarak tanam: ${p.jarakT} x ${p.jarakB} cm\nPupuk: ${p.pupuk} ${p.jadwal}\nPanen: ${p.panen}${p.peringatan ? '\nPeringatan: ' + p.peringatan : ''}`;
+  if (t === 'rambatan') { const x = TRELLIS.find(y => y.id === id); return `Ukuran: ${x.ukuran}\nBahan: ${x.bahan}\nBiaya: ${x.biaya}`; }
+  if (t === 'hama') { const x = PESTS.find(y => y.id === id); return `Gejala: ${x.gejala}\nPencegahan: ${x.pencegahan}`; }
+  if (t === 'artikel') return ARTICLES[id][2].join('\n');
+  return p ? p.pangkas : PRUNE_BASICS.map(x => x[0] + ': ' + x[1]).join('\n');
+}
+function infoBlock(key) {
+  const mine = S.info.filter(x => x.key === key), remote = published.filter(x => x.key === key && !byId('info', x.id));
+  const item = (x, own) => `<div class="attach">${safeImg(x.foto) ? `<img src="${x.foto}" alt="Gambar tambahan" data-act="zoom">` : ''}<p class="pre">${esc(x.teks)}</p>${linkOut(x.link)}<small>${own ? (x.terbit ? '📢 Ditandai terbit' : '🔒 Hanya di perangkat ini') : '📢 Dari Admin'}</small><div class="row">${btn('📤 Bagikan', 'shareItem', (own ? 'info|' : 'terbit|') + x.id, 'sm')}${own ? btn('✏️ Edit', 'edit', 'info|' + x.id, 'sm ghost') + btn('🗑', 'del', 'info|' + x.id, 'sm ghost') : ''}</div></div>`;
+  return card('📎 Gambar, catatan, dan link', `<div class="row">${btn('➕ Tambah', 'addInfo', key, 'sm')}${btn('📤 Bagikan info ini', 'shareInfo', key, 'sm ghost')}</div>${remote.map(x => item(x, false)).join('')}${mine.map(x => item(x, true)).join('')}`, 'attach-card');
+}
+async function share(title, text, url, foto) {
+  const full = [title, text, url].filter(Boolean).join('\n\n');
+  const file = safeImg(foto) ? new File([Uint8Array.from(atob(foto.split(',')[1]), c => c.charCodeAt(0))], 'gambar.jpg', { type: foto.slice(5, foto.indexOf(';')) }) : null;
+  try {
+    const P = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins;
+    if (P && P.Share) {
+      const opt = { title, text: full };
+      if (file && P.Filesystem) opt.files = [(await P.Filesystem.writeFile({ path: 'bagikan.jpg', data: foto.split(',')[1], directory: 'CACHE' })).uri];
+      return await P.Share.share(opt);
+    }
+    if (navigator.share) return await navigator.share(file && navigator.canShare?.({ files: [file] }) ? { title, text: full, files: [file] } : { title, text: full });
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const d = $('#dialog');
+  d.innerHTML = `<h2>Bagikan</h2><textarea id="share-text" rows="8" readonly>${esc(full)}</textarea>${file ? '<p class="note">Gambar tidak bisa ikut dibagikan dari browser ini.</p>' : ''}<div class="row"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${esc(encodeURIComponent(full.slice(0, 3000)))}">WhatsApp</a>${btn('Salin', 'copy', '', 'ghost')}${btn('Tutup', 'close', '', 'ghost')}</div>`;
+  d.showModal();
+}
+const pageUrl = key => /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.origin + location.pathname + '#/' + key : '';
+
+/* ---------- admin GitHub ---------- */
+const ghCfg = () => ({ owner: '', repo: '', branch: 'main', privat: '', token: '', ...ls.get('gh', {}) });
+async function gh(path, opt = {}) {
+  const g = ghCfg();
+  if (!g.owner || !g.token) throw new Error('Isi dan simpan username serta token dulu');
+  const res = await fetch('https://api.github.com/repos/' + path, { cache: 'no-store', ...opt, headers: { Authorization: 'Bearer ' + g.token, Accept: opt.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' } });
+  if (res.status === 404 && opt.allow404) return null;
+  if (!res.ok) throw new Error({ 401: 'Token salah atau kedaluwarsa', 403: 'Token tidak punya izin', 404: 'Repo atau berkas tidak ditemukan', 409: 'Data di GitHub berubah, coba lagi', 422: 'Ditolak GitHub (cek branch)' }[res.status] || 'GitHub menjawab ' + res.status);
+  return res.json();
+}
+const repoPath = name => { const g = ghCfg(); if (!name) throw new Error('Nama repo belum diisi'); return encodeURIComponent(g.owner) + '/' + encodeURIComponent(name); };
+const fileUrl = (repo, file) => `${repoPath(repo)}/contents/${file}?ref=${encodeURIComponent(ghCfg().branch)}`;
+async function ghWrite(repo, file, text, message) {
+  const old = await gh(fileUrl(repo, file), { allow404: true });
+  const content = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(new Blob([text])); });
+  await gh(`${repoPath(repo)}/contents/${file}`, { method: 'PUT', body: JSON.stringify({ message, content, branch: ghCfg().branch, ...(old ? { sha: old.sha } : {}) }) });
+}
+const cleanPublished = j => (Array.isArray(j?.info) ? j.info : []).filter(x => x && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) && /^(katalog|rambatan|hama|artikel|panduan)\/[a-z0-9]+$/.test(x.key));
+async function privateRepo() { const r = await gh(repoPath(ghCfg().privat)); if (!r.private) throw new Error('Repo backup harus PRIVAT. Data tidak dikirim.'); return ghCfg().privat; }
+async function loadPublished() {
+  if (!/^https?:$/.test(location.protocol) || window.STANDALONE) return;
+  try { const r = await fetch('data/konten.json', { cache: 'no-store' }); if (!r.ok) return; published = cleanPublished(await r.json()); if (published.length && !$('#dialog').open) render(); } catch (e) { /* belum ada info terbit */ }
 }
 
 /* ---------- kalkulator ---------- */
@@ -362,7 +447,8 @@ function validateBackup(j) {
   const isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d);
   if (out.tanaman.some(t => !plant(t.jenis) || !isDate(t.tanggal))) throw new Error('Data tanaman tidak valid');
   if (out.jadwal.some(x => !TUGAS[x.jenis] || !ULANG[x.ulang] || !isDate(x.tanggal) || (x.selesai && !Array.isArray(x.selesai)))) throw new Error('Data jadwal tidak valid');
-  if ([...out.panen, ...out.pengeluaran, ...out.perkembangan].some(x => !isDate(x.tanggal))) throw new Error('Tanggal pada data tidak valid');
+  if (out.info.some(x => typeof x.key !== 'string' || !/^(katalog|rambatan|hama|artikel|panduan)\/[a-z0-9]+$/.test(x.key))) throw new Error('Data info tidak valid');
+  if ([...out.panen, ...out.catatan, ...out.pengeluaran, ...out.perkembangan].some(x => !isDate(x.tanggal))) throw new Error('Tanggal pada data tidak valid');
   return out;
 }
 async function restore(json) {
@@ -429,6 +515,30 @@ function render() {
 }
 const actions = {
   close: () => $('#dialog').close(),
+  addInfo: key => forms.info(null, key),
+  shareInfo: key => share(infoTitle(key), infoText(key), pageUrl(key)),
+  shareItem(a) {
+    const [s, id] = a.split('|'), x = s === 'terbit' ? published.find(y => y.id === id) : byId(s, id);
+    return share(x.judul || infoTitle(x.key), [x.teks, safeUrl(x.link)].filter(Boolean).join('\n'), x.key ? pageUrl(x.key) : '', x.foto);
+  },
+  async copy() { const t = $('#share-text'); try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); } toast('Disalin'); },
+  async ghTest() { const r = await gh(repoPath(ghCfg().repo)); toast('Tersambung ke ' + r.full_name + (r.permissions?.push ? '' : ' (tanpa izin tulis)')); },
+  ghForget() { ls.set('gh', { ...ghCfg(), token: '' }); render(); toast('Token dihapus dari perangkat ini'); },
+  async ghPublish() {
+    const list = S.info.filter(x => x.terbit), repo = ghCfg().repo;
+    const old = await gh(fileUrl(repo, 'data/konten.json'), { allow404: true, raw: true });
+    const lost = cleanPublished(old).filter(x => !list.some(y => y.id === x.id)).length;
+    if (!confirm(`Terbitkan ${list.length} info agar bisa dilihat semua orang?` + (lost ? ` ${lost} info di GitHub akan DIHAPUS karena tidak ditandai di perangkat ini.` : ''))) return;
+    await ghWrite(repo, 'data/konten.json', JSON.stringify({ info: list }), 'Perbarui info dari Admin');
+    toast('Terbit. Tunggu beberapa menit sampai halaman diperbarui.');
+  },
+  async ghImport() {
+    const j = await gh(fileUrl(ghCfg().repo, 'data/konten.json'), { raw: true });
+    let n = 0; for (const x of cleanPublished(j)) if (!byId('info', x.id)) { await put('info', { ...x, terbit: true }); n++; }
+    render(); toast(n + ' info diambil');
+  },
+  async ghBackup() { const repo = await privateRepo(); await ghWrite(repo, 'backup-kebun.json', JSON.stringify(await backupData()), 'Backup ' + today()); toast('Backup terkirim'); },
+  async ghRestore() { const repo = await privateRepo(); const j = await gh(fileUrl(repo, 'backup-kebun.json'), { raw: true }); if (confirm('Ganti SEMUA data di perangkat ini dengan backup dari GitHub?')) { await restore(j); toast('Data dipulihkan'); } },
   menu: () => document.body.classList.toggle('drawer'),
   new: s => forms[s](),
   newin: k => forms.tanaman(null, null, k),
@@ -500,11 +610,13 @@ document.addEventListener('submit', e => {
   const f = e.target, data = () => Object.fromEntries(new FormData(f));
   if (f.id === 'modal-form') run(async () => { const b = f.querySelector('[type=submit]'); b.disabled = true; try { await formSubmit(f); scheduleNative(); } finally { b.disabled = false; } });
   else if (f.dataset.calc) { const t = f.dataset.calc; ui.calc[t] = data(); ls.set('calc', ui.calc); $('#hasil').innerHTML = calcResult(t, ui.calc[t]); $('#hasil').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  else if ('gh' in f.dataset) { const v = data(); for (const k in v) v[k] = v[k].trim(); v.branch ||= 'main'; ls.set('gh', v); toast('Sambungan disimpan'); }
   else if ('chat' in f.dataset) run(() => ask(data().q));
   else if ('profile' in f.dataset) { Object.assign(cfg, data()); saveCfg(); toast('Profil disimpan'); }
   else if ('sync' in f.dataset) { Object.assign(cfg, data()); saveCfg(); toast('Pengaturan sinkronisasi disimpan'); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'q') { ui.q = e.target.value; $('#results').innerHTML = catalogResults(); } });
+document.addEventListener('input', e => { if (e.target.id === 'q') { ui.q = e.target.value; $('#results').innerHTML = catalogResults(); }
+  else if (e.target.id === 'qn') { const q = e.target.value.toLowerCase(); document.querySelectorAll('.note-item').forEach(n => n.hidden = !n.textContent.toLowerCase().includes(q)); } });
 document.addEventListener('change', e => {
   const t = e.target;
   if ('guide' in t.dataset) location.hash = '#/panduan/' + t.value;
@@ -526,5 +638,5 @@ window.addEventListener('hashchange', render);
   if (!ok) toast('PERHATIAN: penyimpanan tidak tersedia, data hilang saat aplikasi ditutup');
   navigator.storage?.persist?.().catch(() => {});
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.STANDALONE) navigator.serviceWorker.register('service-worker.js').catch(e => console.warn('SW', e));
-  checkReminders(); setInterval(checkReminders, 30000); run(scheduleNative);
+  checkReminders(); setInterval(checkReminders, 30000); run(scheduleNative); loadPublished();
 })();

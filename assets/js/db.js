@@ -1,15 +1,15 @@
 'use strict';
-const STORES = ['kebun','tanaman','jadwal','panen','pengeluaran','belanja','galeri','perkembangan','chat'];
+const STORES = ['kebun','tanaman','jadwal','panen','pengeluaran','belanja','galeri','perkembangan','chat','catatan','info'];
 const DB = {
   db: null, mem: null,
   open() {
     return new Promise(res => {
       const fallback = () => { this.mem = Object.fromEntries(STORES.map(s => [s, new Map()])); res(false); };
       try {
-        const r = indexedDB.open('kirana-kebun', 1);
+        const r = indexedDB.open('kirana-kebun', 2);
         r.onupgradeneeded = () => STORES.forEach(s => r.result.objectStoreNames.contains(s) || r.result.createObjectStore(s, { keyPath: 'id' }));
         r.onsuccess = () => { this.db = r.result; res(true); };
-        r.onerror = fallback;
+        r.onerror = fallback; r.onblocked = () => alert('Tutup tab aplikasi lain, lalu muat ulang.');
       } catch (e) { fallback(); }
     });
   },

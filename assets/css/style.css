@@ -68,6 +68,10 @@ dialog{border:0;border-radius:20px;padding:18px;width:min(94vw,480px);max-height
 .full{width:100%;border-radius:12px;display:block;margin-bottom:10px}
 #toasts{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:60;width:min(92vw,420px);pointer-events:none}
 .toast{background:#1b3a1e;color:#fff;border-radius:14px;padding:10px 16px;margin-top:6px;text-align:center}
+.pre{white-space:pre-line}
+.attach{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.attach>img,.note-item>img{width:100%;max-height:320px;object-fit:contain;border-radius:12px;cursor:zoom-in;aspect-ratio:auto}
+[hidden]{display:none!important}
 @media(max-width:800px){
  #side{transform:translateX(-102%);transition:transform .25s;bottom:64px;visibility:hidden}
  body.drawer #side{transform:none;visibility:visible}

@@ -13,5 +13,6 @@ h = re.sub(r'<script src="([^"]+)"></script>', lambda m: '<script>\n' + t(m[1]) 
 w = r / 'www'
 shutil.rmtree(w, ignore_errors=True); w.mkdir()
 for f in ['index.html', 'manifest.json', 'service-worker.js']: shutil.copy(r / f, w / f)
+if (r / 'data').exists(): shutil.copytree(r / 'data', w / 'data')
 for d in ['assets', 'icons']: shutil.copytree(r / d, w / d)
 print('OK')
